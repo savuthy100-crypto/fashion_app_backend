@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('tb_products', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('cetagory_id')->constrained('tb_categories')->restrictOnDelete();
+            $table->foreignId('category_id')->constrained('tb_categories')->restrictOnDelete();
             $table->string('name');
             $table->text('description')->nullable();
             $table->decimal('price', 10,2);

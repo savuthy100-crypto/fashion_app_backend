@@ -33,7 +33,7 @@ class Product extends Model
         return $this->belongsTo(Category::class);
 
     }
-    public function variant() : HasMany{
+    public function variants() : HasMany{
         return $this -> hasMany(ProductVariant::class);
     }
 
