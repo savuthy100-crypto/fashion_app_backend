@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             //
-            $table->string('role')->default('customer');
+            if (!Schema::hasColumn('users', 'role')) {
+                $table->string('role')->default('customer');
+            }
         });
     }
 
@@ -23,7 +25,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            $table->dropIndex(['role']);
             $table->dropColumn('role');
         });
     }
