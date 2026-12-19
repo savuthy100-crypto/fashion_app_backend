@@ -13,10 +13,11 @@ class Address extends Model
         'user_id',
         'recipient_name',
         'phone',
-        'address',
+        'address_line',
         'city',
-        'district',
-        'is_default'
+        'province',
+        'postal_code',
+        'is_default',
     ];
 
     protected function casts() : array{
