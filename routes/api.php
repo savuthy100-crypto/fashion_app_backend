@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
@@ -82,4 +83,14 @@ Route::middleware(['auth:sanctum','role:customer'])->group(function (){
     //customer's orders
     Route::get('/orders', [OrderController::class,'index']);
     Route::get('/orders/{id}',[OrderController::class ,'show']);
+});
+
+
+Route::middleware(['auth:sanctum','role:admin'])->prefix('admin')->group(function () {
+    // Dashboard
+    Route::get('/dashboard', [AdminDashboardController::class,'index']);
+    // Order Management
+    Route::get('/orders', [AdminOrderController::class,'index']);
+    Route::get('/orders/{id}', [AdminOrderController::class,'show']);
+    Route::patch('/orders/{id}/status', [AdminOrderController::class,'updateStatus']);
 });
