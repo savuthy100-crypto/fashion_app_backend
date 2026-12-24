@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Address extends Model
 {
-    //
     protected $table = 'tb_addresses';
     protected $fillable = [
         'user_id',
@@ -22,7 +21,7 @@ class Address extends Model
 
     protected function casts() : array{
         return [
-            'is_defualt' => 'boolean',
+            'is_default' => 'boolean',
         ];
     }
 

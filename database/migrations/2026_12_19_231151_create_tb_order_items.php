@@ -25,7 +25,7 @@ return new class extends Migration
             $table->string('color',50);
             $table->decimal('unit_price' ,10 ,2);
             $table->unsignedInteger('quantity');
-            $table->decimal('subtotal' ,10 ,2);
+            $table->decimal('line_total' ,10 ,2);
             $table->timestamps();
         });
     }

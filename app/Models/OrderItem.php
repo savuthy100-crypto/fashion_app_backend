@@ -17,21 +17,21 @@ class OrderItem extends Model
         'color',
         'unit_price',
         'quantity',
-        'subtotal'
+        'line_total'
     ];
 
     protected function casts() :array{
         return [
             'unit_price' => 'decimal:2',
-            'subtotal' => 'decimal:2'
+            'line_total' => 'decimal:2'
         ];
     }   
 
-    protected function order() : BelongsTo{
+    public function order() : BelongsTo{
         return $this->belongsTo(Order::class);
     }
 
-    protected function variant() :BelongsTo{
+    public function variant() :BelongsTo{
         return $this->belongsTo(ProductVariant::class,
         'product_variant_id'
         );

@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\ProductVariantController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\OrderController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -71,4 +73,13 @@ Route::middleware(['auth:sanctum','role:customer'])->group(function () {
     Route::put('/addresses/{id}', [AddressController::class,'update']);
     Route::delete('/addresses/{id}', [AddressController::class,'destroy']);
     Route::patch('/addresses/{id}/default', [AddressController::class,'setDefault']);
+});
+
+// checkout route
+Route::middleware(['auth:sanctum','role:customer'])->group(function (){
+    //checkout route
+    Route::post('/checkout' ,[CheckoutController::class ,'store']);
+    //customer's orders
+    Route::get('/orders', [OrderController::class,'index']);
+    Route::get('/orders/{id}',[OrderController::class ,'show']);
 });

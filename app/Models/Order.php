@@ -13,21 +13,25 @@ class Order extends Model
     protected $table = 'tb_orders';
     protected $fillable = [
         'user_id',
-        'address_id',
-        'order_number',
         'recipient_name',
         'phone',
-        'shipping_address',
-        'total_amount',
+        'address_line',
+        'city',
+        'province',
+        'postal_code',
+        'subtotal',
+        'delivery_fee',
+        'total',
         'payment_method',
         'payment_status',
         'status',
-        'note'
     ];
 
     protected function casts() : array{
         return [
-            'total_amount' => 'decimal:2',
+            'subtotal' => 'decimal:2',
+            'delivery_fee' => 'decimal:2',
+            'total' => 'decimal:2',
         ];
     }
 

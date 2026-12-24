@@ -13,18 +13,25 @@ return new class extends Migration
     {
         Schema::create('tb_orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-            $table->foreignId('address_id')->nullable()->constrained('tb_addresses')->nullOnDelete();
-            $table->string('order_number')->unique();
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
+            //delivery address snapshot
             $table->string('recipient_name');
-            $table->string('phone',30);
-            $table->text('shipping_address');
-            $table->decimal('total_amount', 10,2);
+            $table->string('phone', 30);
+            $table->string('address_line');
+            $table->string('city');
+            $table->string('province')->nullable();
+            $table->string('postal_code' ,20)->nullable();
+            //order amounts
+            $table->decimal('subtotal',12,2);
+            $table->decimal('delivery_fee',12,2);
+            $table->decimal('total', 12,2);
+            //cash on delivery 
             $table->string('payment_method')->default('cod');
-            $table->string('payment_status')->default('pending');
+            $table->string('payment_status')->default('unpaid');
+            //status order
             $table->string('status')->default('pending');
-            $table->text('note')->nullable();
             $table->timestamps();
+            $table->index(['user_id','status']);
         });
     }
 

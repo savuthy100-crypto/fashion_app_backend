@@ -9,18 +9,28 @@ class CartItem extends Model
 {
     //
     protected $table = 'tb_cart_items';
+
     protected $fillable = [
         'cart_id',
         'product_variant_id',
-        'quantity'
+        'quantity',
     ];
 
-    public function cart() :BelongsTo{
-        return $this->belongsTo(Cart::class);
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'integer',
+        ];
     }
 
-    public function variant() : BelongsTo{
-        return $this->BelongsTo(
+    public function cart(): BelongsTo
+    {
+        return $this->belongsTo(Cart::class, 'cart_id');
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(
             ProductVariant::class,
             'product_variant_id'
         );
