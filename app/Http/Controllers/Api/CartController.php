@@ -11,57 +11,59 @@ use Illuminate\Support\Facades\DB;
 
 class CartController extends Controller
 {
-    //get cart
+    // get cart
     public function index(Request $request)
     {
         $cart = Cart::firstOrCreate([
             'user_id' => $request->user()->id,
         ]);
 
-        $cart->load([
-            'items.variant.product'
-        ]);
+        $cart->load('items.variant.product');
 
-        $subtotal = $cart->items->sum(function ($item) {
-            return $item->variant->product->price
+        $subtotalInCents = $cart->items->sum(function ($item): int {
+            return $item->variant->product->priceInCents()
                 * $item->quantity;
         });
 
         return response()->json([
             'success' => true,
             'data' => $cart,
-            'subtotal' => $subtotal,
+            'subtotal' => sprintf(
+                '%d.%02d',
+                intdiv($subtotalInCents, 100),
+                $subtotalInCents % 100
+            ),
         ]);
     }
 
-    //Add to cart
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'product_variant_id' => [
-                'required',
-                'exists:tb_product_variants,id'
-            ],
-            'quantity' => [
-                'required',
-                'integer',
-                'min:1'
-            ],
+            'product_variant_id' => ['required', 'exists:tb_product_variants,id'],
+            'quantity' => ['required', 'integer', 'min:1'],
         ]);
 
         $cart = Cart::firstOrCreate([
             'user_id' => $request->user()->id,
         ]);
 
-        return DB::transaction(function () use (
-            $validated,
-            $cart
-        ) {
+        return DB::transaction(function () use ($validated, $cart) {
+            $cart = Cart::query()
+                ->whereKey($cart->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             $variant = ProductVariant::where(
                 'id',
                 $validated['product_variant_id']
             )->lockForUpdate()->firstOrFail();
+
+            if (! $variant->product->is_active) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Product is unavailable',
+                ], 422);
+            }
 
             if ($variant->stock < 1) {
                 return response()->json([
@@ -109,80 +111,86 @@ class CartController extends Controller
         });
     }
 
-    // increase and decrease quantity items 
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
-            'quantity' => [
-                'required',
-                'integer',
-                'min:1'
-            ],
+            'quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $cart = Cart::where(
-            'user_id',
-            $request->user()->id
-        )->first();
+        return DB::transaction(function () use ($request, $id, $validated) {
+            $cart = Cart::where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$cart) {
+            if (! $cart) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Cart not found',
+                ], 404);
+            }
+
+            $item = $cart->items()
+                ->lockForUpdate()
+                ->findOrFail($id);
+            $variant = ProductVariant::whereKey($item->product_variant_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $variant->product->is_active) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Product is unavailable',
+                ], 422);
+            }
+
+            if ($validated['quantity'] > $variant->stock) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Not enough stock',
+                ], 422);
+            }
+
+            $item->update([
+                'quantity' => $validated['quantity'],
+            ]);
+
             return response()->json([
-                'success' => false,
-                'message' => 'Cart not found',
-            ], 404);
-        }
-
-        $item = $cart->items()
-            ->with('variant')
-            ->findOrFail($id);
-
-        if ($validated['quantity'] > $item->variant->stock) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Not enough stock',
-            ], 422);
-        }
-
-        $item->update([
-            'quantity' => $validated['quantity'],
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Cart updated successfully',
-            'data' => $item,
-        ]);
+                'success' => true,
+                'message' => 'Cart updated successfully',
+                'data' => $item,
+            ]);
+        });
     }
 
-    // remove cart
     public function destroy(Request $request, $id)
     {
-        $cart = Cart::where(
-            'user_id',
-            $request->user()->id
-        )->firstOrFail();
+        return DB::transaction(function () use ($request, $id) {
+            $cart = Cart::where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $item = $cart->items()->findOrFail($id);
+            $item = $cart->items()
+                ->lockForUpdate()
+                ->findOrFail($id);
 
-        $item->delete();
+            $item->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Item removed successfully',
-        ]);
+            return response()->json([
+                'success' => true,
+                'message' => 'Item removed successfully',
+            ]);
+        });
     }
 
-    //clear cart
     public function clear(Request $request)
     {
-        $cart = Cart::where(
-            'user_id',
-            $request->user()->id
-        )->first();
+        DB::transaction(function () use ($request): void {
+            $cart = Cart::where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($cart) {
-            $cart->items()->delete();
-        }
+            $cart?->items()->delete();
+        });
 
         return response()->json([
             'success' => true,

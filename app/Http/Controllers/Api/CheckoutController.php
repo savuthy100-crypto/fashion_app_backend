@@ -33,7 +33,7 @@ class CheckoutController extends Controller
                 ->where('id', $validated['address_id'])
                 ->first();
 
-            if (!$address) {
+            if (! $address) {
                 throw ValidationException::withMessages([
                     'address_id' => [
                         'The selected address does not belong to you.',
@@ -46,7 +46,7 @@ class CheckoutController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$cart) {
+            if (! $cart) {
                 throw ValidationException::withMessages([
                     'cart' => ['Your cart is empty.'],
                 ]);
@@ -63,7 +63,7 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            $subtotal = 0;
+            $subtotalInCents = 0;
             $orderItems = [];
 
             // 6. Validate products and variants
@@ -76,7 +76,7 @@ class CheckoutController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (!$variant || !$variant->product) {
+                if (! $variant || ! $variant->product) {
                     throw ValidationException::withMessages([
                         'product' => [
                             'A product is no longer available.',
@@ -86,10 +86,10 @@ class CheckoutController extends Controller
 
                 $product = $variant->product;
 
-                if (!$product->is_active) {
+                if (! $product->is_active) {
                     throw ValidationException::withMessages([
                         'product' => [
-                            $product->name . ' is unavailable.',
+                            $product->name.' is unavailable.',
                         ],
                     ]);
                 }
@@ -105,18 +105,26 @@ class CheckoutController extends Controller
                 if ($variant->stock < $cartItem->quantity) {
                     throw ValidationException::withMessages([
                         'stock' => [
-                            $product->name . ' has insufficient stock.',
+                            $product->name.' has insufficient stock.',
                         ],
                     ]);
                 }
 
-                // 7. Calculate price
-                $price = (float) $product->price;
                 $quantity = (int) $cartItem->quantity;
+                $unitPriceInCents = $product->priceInCents();
+                $lineTotalInCents = $unitPriceInCents * $quantity;
+                $price = sprintf(
+                    '%d.%02d',
+                    intdiv($unitPriceInCents, 100),
+                    $unitPriceInCents % 100
+                );
+                $lineTotal = sprintf(
+                    '%d.%02d',
+                    intdiv($lineTotalInCents, 100),
+                    $lineTotalInCents % 100
+                );
 
-                $lineTotal = round($price * $quantity, 2);
-
-                $subtotal += $lineTotal;
+                $subtotalInCents += $lineTotalInCents;
 
                 $orderItems[] = [
                     'product_variant_id' => $variant->id,
@@ -129,12 +137,13 @@ class CheckoutController extends Controller
                 ];
             }
 
-            // 8. Calculate total
-            $subtotal = round($subtotal, 2);
-
-            $deliveryFee = 0;
-
-            $total = round($subtotal + $deliveryFee, 2);
+            $subtotal = sprintf(
+                '%d.%02d',
+                intdiv($subtotalInCents, 100),
+                $subtotalInCents % 100
+            );
+            $deliveryFee = '0.00';
+            $total = $subtotal;
 
             // 9. Create order
             $order = Order::create([

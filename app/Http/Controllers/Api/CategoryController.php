@@ -9,126 +9,162 @@ use Illuminate\Validation\Rule;
 
 class CategoryController extends Controller
 {
-    // get all category
-    public function index(){
-        $categories = Category::with('products')->get();
-        return response()->json(
-            [
-                'success' => true,
-                'message' => 'Categories retrieved successfully.',
-                'data' => $categories
-            ],200
-        );
+    public function index(Request $request)
+    {
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $categories = Category::query()
+            ->with(['products' => function ($query): void {
+                $query->where('is_active', true)
+                    ->latest()
+                    ->limit(8);
+            }])
+            ->latest()
+            ->paginate($validated['per_page'] ?? 20);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Categories retrieved successfully.',
+            'data' => $categories->items(),
+            'pagination' => [
+                'current_page' => $categories->currentPage(),
+                'last_page' => $categories->lastPage(),
+                'per_page' => $categories->perPage(),
+                'total' => $categories->total(),
+                'next_page_url' => $categories->nextPageUrl(),
+                'previous_page_url' => $categories->previousPageUrl(),
+            ],
+        ]);
     }
-    // get many pruducts hasMany one category
-    public function products(string $id){
+
+    public function products(Request $request, string $id)
+    {
         $category = Category::find($id);
 
-        if(!$category){
+        if (! $category) {
             return response()->json([
-                'success'=>false,
-                'message'=>'Category not found.'
-            ],404);
+                'success' => false,
+                'message' => 'Category not found.',
+            ], 404);
         }
 
-        $product = $category->products()
-            ->where('is_active',true)
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $products = $category->products()
+            ->where('is_active', true)
             ->with('variants')
-            ->get();
-        return response()->json(
-            [
-                'success' => true,
-                'data'=> $product
-            ],200
-        );
+            ->latest()
+            ->paginate($validated['per_page'] ?? 20);
+
+        return response()->json([
+            'success' => true,
+            'data' => $products->items(),
+            'pagination' => [
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+                'next_page_url' => $products->nextPageUrl(),
+                'previous_page_url' => $products->previousPageUrl(),
+            ],
+        ]);
     }
 
-    // Create category
-    public function store(Request $request){
+    public function store(Request $request)
+    {
         $validated = $request->validate([
-            'name'=>['required','string' ,'max:255' ,'unique:tb_categories,name'],
-            'description' => ['nullable','string']
+            'name' => ['required', 'string', 'max:255', 'unique:tb_categories,name'],
+            'description' => ['nullable', 'string'],
         ]);
 
         $category = Category::create($validated);
 
         return response()->json([
             'success' => true,
-            'message' => 'Category add successfully',
-            'data' => $category
-        ],201);
+            'message' => 'Category added successfully',
+            'data' => $category,
+        ], 201);
     }
 
-    // get one category
-    public function show(string $id){
+    public function show(string $id)
+    {
         $category = Category::find($id);
 
-        if(!$category){
+        if (! $category) {
             return response()->json([
                 'success' => false,
-                'message' => 'Category not found.'
-            ],404);
+                'message' => 'Category not found.',
+            ], 404);
         }
 
-        return response()-> json([
+        return response()->json([
             'success' => true,
-            'data' => $category
-        ],200);
+            'data' => $category,
+        ]);
     }
 
-    //update category 
-
-    public function update(Request $request,string $id){
+    public function update(Request $request, string $id)
+    {
         $category = Category::find($id);
 
-        if(!$category){
+        if (! $category) {
             return response()->json([
                 'success' => false,
-                'message' => 'Category not found.'
-            ],404);
+                'message' => 'Category not found.',
+            ], 404);
         }
+
+        $presenceRules = $request->isMethod('PUT')
+            ? ['required']
+            : ['sometimes', 'required'];
 
         $validated = $request->validate([
             'name' => [
-                'required',
+                ...$presenceRules,
                 'string',
                 'max:255',
-                Rule::unique('tb_categories','name')->ignore($category->id),
+                Rule::unique('tb_categories', 'name')->ignore($category->id),
             ],
-            'description' => ['nullable','string']
-        ],);
+            'description' => ['sometimes', 'nullable', 'string'],
+        ]);
 
         $category->update($validated);
 
         return response()->json([
             'success' => true,
-            'message' => 'Category update successfully.',
-            'data' => $category
-        ],200);
+            'message' => 'Category updated successfully.',
+            'data' => $category,
+        ]);
     }
 
-    //delete category
-    public function destroy(string $id){
+    public function destroy(string $id)
+    {
         $category = Category::find($id);
-        if(!$category){
+
+        if (! $category) {
             return response()->json([
                 'success' => false,
-                'message' => 'Category not found.'
-            ],404);
+                'message' => 'Category not found.',
+            ], 404);
         }
 
-        if($category->products()->exists()){
+        if ($category->products()->exists()) {
             return response()->json([
-                'seccces' => false,
-                'message' => 'Cannot delete category with existsing product.'
-            ],409);
+                'success' => false,
+                'message' => 'Cannot delete a category with existing products.',
+            ], 409);
         }
 
         $category->delete();
+
         return response()->json([
             'success' => true,
-            'message' => 'Category Delete successfully.',
-            'data' => $category
-        ],200);
+            'message' => 'Category deleted successfully.',
+            'data' => $category,
+        ]);
     }
 }

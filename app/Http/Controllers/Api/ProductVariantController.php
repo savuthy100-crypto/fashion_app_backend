@@ -13,7 +13,7 @@ class ProductVariantController extends Controller
     {
         $product = Product::find($productId);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
                 'message' => 'Product not found',
@@ -31,7 +31,7 @@ class ProductVariantController extends Controller
     {
         $product = Product::find($productId);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
                 'message' => 'Product not found',
@@ -39,7 +39,7 @@ class ProductVariantController extends Controller
         }
 
         $validated = $request->validate([
-            'size' => ['required', 'string', 'max:50'],
+            'size' => ['required', 'string', 'max:20'],
             'color' => ['required', 'string', 'max:50'],
             'stock' => ['required', 'integer', 'min:0'],
         ]);
@@ -73,7 +73,7 @@ class ProductVariantController extends Controller
     ) {
         $product = Product::find($productId);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
                 'message' => 'Product not found',
@@ -82,7 +82,7 @@ class ProductVariantController extends Controller
 
         $variant = $product->variants()->find($variantId);
 
-        if (!$variant) {
+        if (! $variant) {
             return response()->json([
                 'success' => false,
                 'message' => 'Variant not found',
@@ -90,7 +90,7 @@ class ProductVariantController extends Controller
         }
 
         $validated = $request->validate([
-            'size' => ['required', 'string', 'max:50'],
+            'size' => ['required', 'string', 'max:20'],
             'color' => ['required', 'string', 'max:50'],
             'stock' => ['required', 'integer', 'min:0'],
         ]);
@@ -124,7 +124,7 @@ class ProductVariantController extends Controller
     ) {
         $product = Product::find($productId);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json([
                 'success' => false,
                 'message' => 'Product not found',
@@ -133,7 +133,7 @@ class ProductVariantController extends Controller
 
         $variant = $product->variants()->find($variantId);
 
-        if (!$variant) {
+        if (! $variant) {
             return response()->json([
                 'success' => false,
                 'message' => 'Variant not found',

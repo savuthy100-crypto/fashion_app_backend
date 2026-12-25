@@ -3,51 +3,37 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Address;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AddressController extends Controller
 {
-    //get all addresses
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         $addresses = $request->user()
             ->addresses()
             ->latest()
             ->get();
 
-        if(!$addresses){
-            return response()->json([
-                'success' => false,
-                'data' => "No address please your address.",
-            ]);
-        }
         return response()->json([
             'success' => true,
             'data' => $addresses,
         ]);
     }
 
-    //get one address
     public function show(Request $request, $id)
     {
         $address = $request->user()
             ->addresses()
-            ->find($id);
+            ->findOrFail($id);
 
-        if(!$address){
-            return response()->json([
-                'success' => false,
-                'data' => "No address please add now",
-            ]);
-        }
         return response()->json([
             'success' => true,
             'data' => $address,
         ]);
     }
 
-    //add addresses
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -60,10 +46,15 @@ class AddressController extends Controller
             'is_default' => ['sometimes', 'boolean'],
         ]);
 
-        $address = DB::transaction(function () use ($request,$validated) {
-            $user = $request->user();
+        $address = DB::transaction(function () use ($request, $validated) {
+            $user = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $makeDefault = ($validated['is_default'] ?? false)
-                || !$user->addresses()->exists();
+                || ! $user->addresses()->exists();
+
             if ($makeDefault) {
                 $user->addresses()->update([
                     'is_default' => false,
@@ -82,7 +73,6 @@ class AddressController extends Controller
         ], 201);
     }
 
-    //update address
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
@@ -95,15 +85,13 @@ class AddressController extends Controller
             'is_default' => ['sometimes', 'boolean'],
         ]);
 
-        $user = $request->user();
+        $address = DB::transaction(function () use ($request, $id, $validated) {
+            $user = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $address = $user->addresses()->findOrFail($id);
 
-        $address = $user->addresses()->findOrFail($id);
-
-        DB::transaction(function () use (
-            $user,
-            $address,
-            $validated
-        ) {
             if ($validated['is_default'] ?? false) {
                 $user->addresses()->update([
                     'is_default' => false,
@@ -111,33 +99,34 @@ class AddressController extends Controller
             }
 
             $address->update($validated);
+
+            return $address->fresh();
         });
 
         return response()->json([
             'success' => true,
             'message' => 'Address updated successfully',
-            'data' => $address->fresh(),
+            'data' => $address,
         ]);
     }
 
-    //delete address
     public function destroy(Request $request, $id)
     {
-        $address = $request->user()
-            ->addresses()
-            ->findOrFail($id);
-
-        $wasDefault = $address->is_default;
-
         DB::transaction(function () use (
             $request,
-            $address,
-            $wasDefault
+            $id
         ) {
+            $user = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $address = $user->addresses()->findOrFail($id);
+            $wasDefault = $address->is_default;
+
             $address->delete();
 
             if ($wasDefault) {
-                $nextAddress = $request->user()
+                $nextAddress = $user
                     ->addresses()
                     ->oldest()
                     ->first();
@@ -156,15 +145,14 @@ class AddressController extends Controller
         ]);
     }
 
-    //set to default
     public function setDefault(Request $request, $id)
     {
-        $user = $request->user();
-
-        $address = $user->addresses()
-            ->findOrFail($id);
-
-        DB::transaction(function () use ($user, $address) {
+        $address = DB::transaction(function () use ($request, $id) {
+            $user = User::query()
+                ->whereKey($request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $address = $user->addresses()->findOrFail($id);
 
             $user->addresses()->update([
                 'is_default' => false,
@@ -173,12 +161,14 @@ class AddressController extends Controller
             $address->update([
                 'is_default' => true,
             ]);
+
+            return $address->fresh();
         });
 
         return response()->json([
             'success' => true,
             'message' => 'Default address updated successfully',
-            'data' => $address->fresh(),
+            'data' => $address,
         ]);
     }
 }
