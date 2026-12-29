@@ -104,7 +104,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-white/10">
                         @forelse ($recentOrders as $order)
-                            <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.025]">
+                            <tr data-order-row="{{ route('admin.orders.show', $order) }}" class="cursor-pointer hover:bg-slate-50/70 dark:hover:bg-white/[0.025]">
                                 <td class="px-5 py-4 font-semibold sm:px-6"><a href="{{ route('admin.orders.show', $order) }}" class="hover:text-moss dark:hover:text-lime">#{{ $order->id }}</a></td>
                                 <td class="px-5 py-4">{{ $order->user?->name ?? $order->recipient_name }}</td>
                                 <td class="px-5 py-4 text-slate-500 dark:text-slate-400">{{ $order->created_at?->format('M j, Y') }}</td>

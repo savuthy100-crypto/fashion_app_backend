@@ -32,7 +32,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/10">
                     @forelse ($orders as $order)
-                        <tr class="hover:bg-slate-50/70 dark:hover:bg-white/[0.025]">
+                        <tr data-order-row="{{ route('admin.orders.show', $order) }}" class="cursor-pointer hover:bg-slate-50/70 dark:hover:bg-white/[0.025]">
                             <td class="px-5 py-4 font-semibold sm:px-6"><a href="{{ route('admin.orders.show', $order) }}" class="hover:text-moss dark:hover:text-lime">#{{ $order->id }}</a></td>
                             <td class="px-5 py-4">
                                 <span class="block font-medium">{{ $order->user?->name ?? $order->recipient_name }}</span>
@@ -42,7 +42,22 @@
                             <td class="px-5 py-4 text-slate-600 dark:text-slate-300">{{ $order->items_count }}</td>
                             <td class="px-5 py-4 font-semibold">${{ number_format((float) $order->total, 2) }}</td>
                             <td class="px-5 py-4"><x-admin.status-badge :status="$order->payment_status" /></td>
-                            <td class="px-5 py-4"><x-admin.status-badge :status="$order->status" /></td>
+                            <td class="px-5 py-4">
+                                <x-admin.status-badge :status="$order->status" />
+                                @php($nextStatuses = $order->availableStatusTransitions())
+                                @if (count($nextStatuses))
+                                    <form data-order-status action="{{ url('api/admin/orders/'.$order->id.'/status') }}" class="mt-2 flex items-center gap-2">
+                                        @csrf
+                                        <label for="order-status-{{ $order->id }}" class="sr-only">Update status for order #{{ $order->id }}</label>
+                                        <select id="order-status-{{ $order->id }}" name="status" class="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-moss dark:border-white/10 dark:bg-[#17211b]">
+                                            @foreach ($nextStatuses as $status)
+                                                <option value="{{ $status }}">{{ ucfirst($status) }}</option>
+                                            @endforeach
+                                        </select>
+                                        <button type="submit" class="shrink-0 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5" aria-label="Update status for order #{{ $order->id }}">Update</button>
+                                    </form>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="px-6 py-16 text-center">

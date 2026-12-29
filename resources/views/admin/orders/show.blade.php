@@ -76,14 +76,7 @@
             <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
                 <h2 class="font-semibold">Fulfillment</h2>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Status changes follow the order workflow.</p>
-                @php
-                    $nextStatuses = [
-                        'pending' => ['confirmed', 'cancelled'],
-                        'confirmed' => ['processing', 'cancelled'],
-                        'processing' => ['shipped', 'cancelled'],
-                        'shipped' => ['delivered'],
-                    ][$order->status] ?? [];
-                @endphp
+                @php($nextStatuses = $order->availableStatusTransitions())
                 @if (count($nextStatuses))
                     <form data-order-status action="{{ url('api/admin/orders/'.$order->id.'/status') }}" class="mt-4 space-y-3">
                         @csrf

@@ -21,6 +21,10 @@ class Product extends Model
         'is_active',
     ];
 
+    protected $appends = [
+        'image_url',
+    ];
+
     #[Override]
     protected function casts(): array
     {
@@ -28,6 +32,19 @@ class Product extends Model
             'price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        if (! $this->image) {
+            return null;
+        }
+
+        $baseUrl = app()->bound('request')
+            ? request()->getSchemeAndHttpHost()
+            : rtrim((string) config('app.url'), '/');
+
+        return rtrim($baseUrl, '/').'/storage/'.ltrim($this->image, '/');
     }
 
     public function priceInCents(): int

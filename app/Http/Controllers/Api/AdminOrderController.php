@@ -130,18 +130,7 @@ class AdminOrderController extends Controller
                 ]);
             }
 
-            // Validate status flow
-            $allowedTransitions = [
-                'pending' => ['confirmed', 'cancelled'],
-                'confirmed' => ['processing', 'cancelled'],
-                'processing' => ['shipped', 'cancelled'],
-                'shipped' => ['delivered'],
-            ];
-
-            if (! in_array(
-                $newStatus,
-                $allowedTransitions[$oldStatus] ?? []
-            )) {
+            if (! in_array($newStatus, $order->availableStatusTransitions(), true)) {
                 throw ValidationException::withMessages([
                     'status' => [
                         'Invalid order status transition.',

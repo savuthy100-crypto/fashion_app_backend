@@ -138,6 +138,7 @@ it('renders every administrator workspace page', function () {
         route('admin.products.create'),
         route('admin.products.show', $product),
         route('admin.products.edit', $product),
+        route('admin.variants.index'),
         route('admin.categories.index'),
         route('admin.categories.create'),
         route('admin.categories.edit', $category),

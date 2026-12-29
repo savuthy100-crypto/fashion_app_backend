@@ -35,6 +35,7 @@ it('returns active products in bounded pages', function () {
             'name' => "Shirt {$number}",
             'price' => '19.99',
             'is_active' => true,
+            'image' => "products/shirt-{$number}.jpg",
         ]);
     }
 
@@ -55,6 +56,7 @@ it('returns active products in bounded pages', function () {
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonCount(3, 'data.0.products')
+        ->assertJsonFragment(['image_url' => 'http://localhost:8000/storage/products/shirt-1.jpg'])
         ->assertJsonMissing(['name' => 'Hidden Shirt']);
 
     $this->getJson('/api/categories/'.$category->id.'/products?per_page=2')

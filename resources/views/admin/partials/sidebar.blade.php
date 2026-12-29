@@ -21,6 +21,7 @@
                 $navigation = [
                     ['label' => 'Overview', 'route' => 'admin.dashboard', 'matches' => 'admin.dashboard', 'icon' => 'M3 3h7v7H3z M14 3h7v4h-7z M14 10h7v11h-7z M3 13h7v8H3z'],
                     ['label' => 'Products', 'route' => 'admin.products.index', 'matches' => 'admin.products.*', 'icon' => 'm12 3 9 5-9 5-9-5 9-5Z M3 8v8l9 5 9-5V8 M12 13v8'],
+                    ['label' => 'Variants', 'route' => 'admin.variants.index', 'matches' => 'admin.variants.*', 'icon' => 'M4 5h16v14H4z M8 9h8 M8 13h3 M15 12v5 M12.5 14.5h5'],
                     ['label' => 'Categories', 'route' => 'admin.categories.index', 'matches' => 'admin.categories.*', 'icon' => 'M4 5h16v14H4z M8 9h8 M8 13h5'],
                     ['label' => 'Orders', 'route' => 'admin.orders.index', 'matches' => 'admin.orders.*', 'icon' => 'M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h4'],
                     ['label' => 'Customers', 'route' => 'admin.customers.index', 'matches' => 'admin.customers.*', 'icon' => 'M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20 M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4.2a4 4 0 0 1 0 7.6 M20 20v-1.5a4.5 4.5 0 0 0-3-4.25'],

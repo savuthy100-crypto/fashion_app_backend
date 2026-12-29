@@ -143,6 +143,28 @@ document.querySelectorAll('[data-axios-delete]').forEach((button) => {
     });
 });
 
+function getVariantBase(form) {
+    const productSelect = form.querySelector('[data-variant-product]');
+
+    if (productSelect && form.dataset.productsBase) {
+        return productSelect.value
+            ? `${form.dataset.productsBase}/${productSelect.value}/variants`
+            : '#';
+    }
+
+    return form.dataset.variantBase || '#';
+}
+
+document.querySelectorAll('[data-variant-product]').forEach((productSelect) => {
+    productSelect.addEventListener('change', () => {
+        const form = productSelect.closest('form');
+
+        if (form && form.dataset.method !== 'put') {
+            form.action = getVariantBase(form);
+        }
+    });
+});
+
 document.querySelectorAll('[data-variant-edit]').forEach((button) => {
     button.addEventListener('click', () => {
         const form = document.querySelector('#variant-form');
@@ -151,7 +173,16 @@ document.querySelectorAll('[data-variant-edit]').forEach((button) => {
             return;
         }
 
-        form.action = `${form.dataset.variantBase}/${button.dataset.variantId}`;
+        const productSelect = form.querySelector('[data-variant-product]');
+
+        if (productSelect) {
+            productSelect.value = button.dataset.productId;
+            productSelect.disabled = true;
+        }
+
+        const variantBase = button.dataset.variantBase || getVariantBase(form);
+
+        form.action = `${variantBase}/${button.dataset.variantId}`;
         form.dataset.method = 'put';
         form.querySelector('[name="size"]').value = button.dataset.size;
         form.querySelector('[name="color"]').value = button.dataset.color;
@@ -169,9 +200,15 @@ document.querySelector('#variant-cancel')?.addEventListener('click', () => {
         return;
     }
 
-    form.action = form.dataset.variantBase;
+    const productSelect = form.querySelector('[data-variant-product]');
+
+    if (productSelect) {
+        productSelect.disabled = false;
+    }
+
     form.dataset.method = 'post';
     form.reset();
+    form.action = getVariantBase(form);
     form.querySelector('#variant-form-title').textContent = 'Add a variant';
     form.querySelector('#variant-cancel').classList.add('hidden');
 });
@@ -216,5 +253,15 @@ document.querySelectorAll('[data-payment-confirm]').forEach((button) => {
             showToast(getErrorMessage(error), true);
             button.disabled = false;
         }
+    });
+});
+
+document.querySelectorAll('[data-order-row]').forEach((row) => {
+    row.addEventListener('click', (event) => {
+        if (event.target.closest('a, button, input, select, textarea, form, label')) {
+            return;
+        }
+
+        window.location.assign(row.dataset.orderRow);
     });
 });
